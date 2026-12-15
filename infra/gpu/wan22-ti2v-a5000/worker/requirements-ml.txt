@@ -1,0 +1,21 @@
+# Pinned ML stack for Wan 2.2 TI2V (installed in Docker only).
+# Torch wheels are installed separately from the official cu121 index in the Dockerfile.
+# Aligns with Wan-Video/Wan2.2 requirements.txt / pyproject.toml (torch>=2.4.0).
+
+# torch/torchvision/torchaudio installed from cu121 index in Dockerfile (not here).
+opencv-python==4.10.0.84
+diffusers==0.31.0
+transformers==4.49.0
+tokenizers==0.21.0
+accelerate==1.1.1
+tqdm==4.67.1
+imageio==2.36.1
+imageio-ffmpeg==0.5.1
+easydict==1.13
+ftfy==6.3.1
+dashscope==1.20.14
+numpy==1.26.4
+Pillow==11.0.0
+# flash-attn is installed in Dockerfile after torch (needs CUDA devel + matching torch).
+# huggingface_hub used only for optional operator download AFTER approval — not auto-run.
+huggingface_hub==0.26.5

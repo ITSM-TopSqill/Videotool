@@ -1,0 +1,37 @@
+# Local packaging / dry-run only. Does not rent RunPod or download weights.
+# Docker is not available on the current laptop audit host — build on an approved CUDA host later.
+services:
+  wan22-worker:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      WEIGHTS_DIR: /models/wan22-ti2v-5b
+      WAN_HOME: /opt/wan
+      JOBS_DIR: /var/lib/wan-worker/jobs
+      OUTPUTS_DIR: /var/lib/wan-worker/outputs
+      ASSET_LIBRARY_DIR: /var/lib/wan-worker/asset-library
+      INFERENCE_APPROVED: "false"
+      MODEL_WEIGHT_DOWNLOAD_APPROVED: "false"
+      GPU_SPENDING_APPROVED: "false"
+      MAX_DURATION_SECONDS: "5"
+      DEFAULT_RESOLUTION: "720p"
+      MIN_RECOMMENDED_HOST_RAM_GB: "48"
+      # Required at runtime — supply via secrets file, never commit real values:
+      WORKER_AUTH_TOKEN: "${WORKER_AUTH_TOKEN:?set WORKER_AUTH_TOKEN}"
+    volumes:
+      - ./models:/models:ro
+      - wan-jobs:/var/lib/wan-worker/jobs
+      - wan-outputs:/var/lib/wan-worker/outputs
+      - wan-assets:/var/lib/wan-worker/asset-library
+    # Uncomment after an approved CUDA host is available:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - capabilities: [gpu]
+
+volumes:
+  wan-jobs:
+  wan-outputs:
+  wan-assets:

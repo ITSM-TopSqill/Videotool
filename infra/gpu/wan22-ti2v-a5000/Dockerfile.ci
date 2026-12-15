@@ -1,0 +1,55 @@
+# No-GPU / no-weights CI validation image for the owned Wan worker.
+# Does NOT install CUDA, torch, flash-attn, or model weights.
+# Purpose: verify worker API, auth, durable jobs, and that pinned Wan source
+# contains generate.py + WanTI2V before any paid GPU rental.
+#
+# Build (any Docker host, including GitHub Actions free runners):
+#   docker build -f Dockerfile.ci -t uas-wan22-ti2v:ci .
+#
+# Run tests inside the image:
+#   docker run --rm -e WORKER_ALLOW_INSECURE_TEST=true -e WORKER_AUTH_TOKEN=test-token-with-24-chars-min \
+#     uas-wan22-ti2v:ci
+
+FROM python:3.11-slim-bookworm
+
+ARG WAN22_GIT_SHA=1ea34ff48f87168174e12956e200b1d908b1c5ff
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    WAN_HOME=/opt/wan \
+    WEIGHTS_DIR=/models/wan22-ti2v-5b \
+    JOBS_DIR=/tmp/wan-worker/jobs \
+    OUTPUTS_DIR=/tmp/wan-worker/outputs \
+    ASSET_LIBRARY_DIR=/tmp/wan-worker/asset-library \
+    MIN_RECOMMENDED_HOST_RAM_GB=48 \
+    WORKER_ALLOW_INSECURE_TEST=true
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl ca-certificates ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY worker/requirements.txt /app/worker/requirements.txt
+RUN python -m pip install --no-cache-dir -r /app/worker/requirements.txt
+
+# Official Wan 2.2 SOURCE only (no weights) — validates pin + layout
+RUN mkdir -p /tmp/wan-src \
+    && curl -fsSL "https://github.com/Wan-Video/Wan2.2/archive/${WAN22_GIT_SHA}.tar.gz" \
+      -o /tmp/wan-src/wan22.tar.gz \
+    && tar -xzf /tmp/wan-src/wan22.tar.gz -C /tmp/wan-src \
+    && mv /tmp/wan-src/Wan2.2-${WAN22_GIT_SHA} ${WAN_HOME} \
+    && rm -rf /tmp/wan-src \
+    && test -f ${WAN_HOME}/generate.py \
+    && test -f ${WAN_HOME}/wan/textimage2video.py \
+    && grep -q "ti2v-5B" ${WAN_HOME}/generate.py \
+    && printf '%s\n' "WAN22_GIT_SHA=${WAN22_GIT_SHA}" "CI_STAGE=no-gpu-no-weights" > /app/RUNTIME_BUILD_INFO.txt
+
+COPY worker /app/worker
+COPY configs /app/configs
+COPY tests /app/tests
+
+RUN mkdir -p ${WEIGHTS_DIR} ${JOBS_DIR} ${OUTPUTS_DIR} ${ASSET_LIBRARY_DIR}
+
+# Default: run unit tests (no CUDA, no weights download)
+CMD ["python", "-m", "pytest", "/app/tests/test_worker.py", "-q"]

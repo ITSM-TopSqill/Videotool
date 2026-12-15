@@ -1,0 +1,27 @@
+import type { DesignPage } from "./service";
+
+export type DesignTemplate = {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  tags: string[];
+  format: string;
+  theme: string;
+  pages: DesignPage[];
+};
+
+const page = (heading: string, body: string, highlight = "") => ({ heading, body, highlight, imageAssetIds: [] as string[] });
+
+/** Built-in layouts use instructions, never fabricated company facts or testimonials. */
+export const designTemplates: DesignTemplate[] = [
+  { id: "company-profile", name: "Company Profile", category: "Company", description: "A concise multi-page introduction for an organization.", tags: ["about", "business", "services"], format: "Brochure", theme: "editorial", pages: [page("Company profile", "Replace with your approved company introduction.", "Your verified positioning"), page("What we do", "Describe your products or services using confirmed details."), page("How we work", "Explain your process. Add only commitments your team can meet."), page("Contact", "Add approved contact information and next steps.")] },
+  { id: "product-brochure", name: "Product Brochure", category: "Product and service", description: "Explain product features, use cases, and next steps.", tags: ["product", "features", "catalogue"], format: "Brochure", theme: "modern", pages: [page("Product name", "Add a factual product summary and intended use."), page("Features", "List verified features and explain their value without unsupported claims."), page("Specifications", "Add confirmed specifications, limitations, and availability."), page("Next steps", "Add a reviewed call to action and contact details.")] },
+  { id: "service-overview", name: "Service Overview", category: "Product and service", description: "Present a service clearly without promising unverified outcomes.", tags: ["services", "process", "business"], format: "Brochure", theme: "warm", pages: [page("Service overview", "Describe who the service is for and what it includes."), page("Your process", "Outline the actual steps a customer can expect."), page("Scope and fit", "Clarify what is included and what may require separate agreement."), page("Talk with our team", "Add a low-pressure, approved contact action.")] },
+  { id: "marketing-flyer", name: "Marketing Flyer", category: "Campaigns", description: "A focused single-page campaign or event flyer.", tags: ["flyer", "event", "campaign"], format: "Brochure", theme: "modern", pages: [page("Campaign headline", "Add a clear, reviewed message for this campaign.", "Date · Offer · Location"), page("Details", "Add eligibility, dates, terms, or other important context.")] },
+  { id: "social-carousel", name: "Social Carousel", category: "Social media", description: "A short sequence of slides designed for social feeds.", tags: ["social", "carousel", "education"], format: "Social carousel", theme: "editorial", pages: [page("Opening hook", "State the topic in a clear and accurate way."), page("Key idea one", "Explain one useful point in plain language."), page("Key idea two", "Add a second supported point."), page("Takeaway", "Summarize and invite an appropriate next step.")] },
+  { id: "business-ad", name: "Business Advertisement", category: "Campaigns", description: "A concise ad layout with a transparent offer and CTA.", tags: ["advertisement", "promotion", "social"], format: "Social carousel", theme: "warm", pages: [page("Ad headline", "Describe the offer accurately. Do not add unsupported claims.", "Add offer terms here"), page("Why consider it", "Use only confirmed product or service details."), page("Call to action", "Add one clear next step and any required conditions.")] },
+  { id: "pitch-deck", name: "Pitch Deck", category: "Presentations", description: "A structured presentation for a business or project overview.", tags: ["presentation", "pitch", "company"], format: "Presentation", theme: "modern", pages: [page("Presentation title", "Add presenter, date, and audience details."), page("The context", "Explain the opportunity using validated information."), page("Our approach", "Describe the proposed approach and assumptions."), page("Plan and resources", "Add realistic milestones, owners, and dependencies."), page("Discussion", "Summarize open questions and next steps.")] },
+  { id: "business-report", name: "Business Report", category: "Reports and catalogues", description: "A readable report structure with executive summary and findings.", tags: ["report", "analysis", "business"], format: "Brochure", theme: "editorial", pages: [page("Report title", "Add reporting period, author, and audience."), page("Executive summary", "Summarize findings from verified source material."), page("Findings", "Separate measured results from interpretation."), page("Recommendations", "Show evidence, risks, and owners for each recommendation."), page("Sources and notes", "Cite source material and note limitations.")] },
+  { id: "catalogue", name: "Product Catalogue", category: "Reports and catalogues", description: "Organize products or services with factual descriptions.", tags: ["catalogue", "products", "services"], format: "Brochure", theme: "warm", pages: [page("Catalogue cover", "Add catalogue name and coverage period."), page("Category overview", "Add an accurate introduction to this category."), page("Item details", "Add confirmed names, specifications, and terms."), page("Ordering information", "Add current availability and contact details.")] },
+];

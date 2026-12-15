@@ -1,0 +1,38 @@
+# No-spend validation for the owned Wan 2.2 worker.
+# Builds Dockerfile.ci only — no CUDA runtime, no model weights, no RunPod.
+name: wan22-worker-ci
+
+on:
+  push:
+    paths:
+      - "infra/gpu/wan22-ti2v-a5000/**"
+      - ".github/workflows/wan22-worker-ci.yml"
+  pull_request:
+    paths:
+      - "infra/gpu/wan22-ti2v-a5000/**"
+      - ".github/workflows/wan22-worker-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  ci-image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build no-GPU CI image (Wan code only, no weights)
+        run: docker build -f Dockerfile.ci -t uas-wan22-ti2v:ci .
+        working-directory: infra/gpu/wan22-ti2v-a5000
+      - name: Run worker unit tests in CI image
+        run: >
+          docker run --rm
+          -e WORKER_ALLOW_INSECURE_TEST=true
+          -e WORKER_AUTH_TOKEN=test-token-with-24-chars-min
+          uas-wan22-ti2v:ci
+      - name: Assert no weight artifacts in image
+        run: |
+          docker run --rm uas-wan22-ti2v:ci bash -lc '
+            test -f /opt/wan/generate.py
+            test ! -f /models/wan22-ti2v-5b/READY
+            test -z "$(find /models -name "*.safetensors" -o -name "*.pth" 2>/dev/null | head -1)"
+          '

@@ -1,0 +1,50 @@
+{
+  "name": "universal-ai-studio",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/dev-server.ps1",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "video:worker": "tsx workers/video-render-worker.ts",
+    "video:ai-worker": "node --require ./scripts/stub-server-only.cjs --import tsx workers/video-generation-worker.ts",
+    "video:ai-verify": "tsx scripts/verify-ai-video-backend.ts",
+    "image:worker": "tsx workers/image-generation-worker.ts",
+    "test:unit": "tsx --test tests/text-provider.test.ts tests/video-studio.test.ts tests/text-to-video.test.ts tests/image-to-video.test.ts tests/video-mode-completion.test.ts tests/video-mode-consistency.test.ts tests/gpu-infra.test.ts tests/l40-pilot-preflight.test.ts tests/a40-validation-preflight.test.ts tests/video-editing-generation.test.ts tests/video-project-quality.test.ts tests/video-save-concurrency.test.ts tests/video-production-planner.test.ts tests/video-production-engine.test.ts tests/video-stage2-category-routing.test.ts tests/video-consistency.test.ts tests/video-stage3-5-nle-qa.test.ts tests/video-nocost-professional-completion.test.ts tests/owned-worker-integration-nocost.test.ts tests/video-media-kit.test.ts tests/video-scene-workflow.test.ts tests/office-archive-validation.test.ts tests/image-provider.test.ts tests/design-exports.test.ts tests/design-studio-pages.test.ts",
+    "gpu:estimate": "node infra/gpu/wan22-ti2v-a5000/scripts/estimate-costs.mjs",
+    "gpu:l40-preflight": "tsx infra/gpu/l40-pilot-preflight-cli.ts",
+    "gpu:l40-resume": "tsx infra/gpu/l40-pilot-resume-cli.ts",
+    "test:video-worker": "tsx --test tests/video-worker-export.test.ts",
+    "test:tenant": "tsx --test tests/tenant-isolation.test.ts",
+    "test": "npm run db:generate && npm run test:unit && npm run test:video-worker && npm run test:tenant",
+    "db:local:embedded": "node scripts/bootstrap-local-postgres.mjs"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "better-auth": "^1.7.25",
+    "next": "16.4.6",
+    "pg": "^8.23.1",
+    "prisma": "^7.10.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^20",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "embedded-postgres": "^18.6.0-beta.19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,618 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  MEMBER
+
+  @@map("membership_role")
+}
+
+enum IndustrySelectionType {
+  GENERAL_BUSINESS
+  CUSTOM_INDUSTRY
+  INDUSTRY_PACK
+
+  @@map("industry_selection_type")
+}
+
+enum AssetStorageOperationType {
+  UPLOAD
+  REPLACEMENT
+  DELETION
+  ARCHIVE
+  RESTORE
+  RECONCILIATION
+
+  @@map("asset_storage_operation_type")
+}
+
+enum AssetStorageOperationStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+
+  @@map("asset_storage_operation_status")
+}
+
+model User {
+  id                  String         @id @default(cuid())
+  name                String
+  email               String         @unique
+  emailVerified       Boolean        @default(false) @map("email_verified")
+  image               String?
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+  sessions            Session[]
+  accounts            Account[]
+  memberships         Membership[]
+  createdOrganizations Organization[] @relation("OrganizationCreator")
+  updatedIndustryPreferences WorkspaceIndustry[]
+
+  @@map("auth_users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime @map("expires_at")
+  token     String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@unique([providerId, accountId])
+  @@map("auth_accounts")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([identifier])
+  @@map("auth_verifications")
+}
+
+model Organization {
+  id            String       @id @default(uuid()) @db.Uuid
+  name          String
+  slug          String       @unique
+  creatorUserId String       @map("creator_user_id")
+  creator       User         @relation("OrganizationCreator", fields: [creatorUserId], references: [id], onDelete: Restrict)
+  memberships   Membership[]
+  workspaces    Workspace[]
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  @@map("organizations")
+}
+
+model Workspace {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @db.Uuid @map("organization_id")
+  name           String
+  slug           String
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  industry       WorkspaceIndustry?
+  projects       Project[]
+  brands         Brand[]
+  contentDrafts  ContentDraft[]
+  designDocuments DesignDocument[]
+  creativeDesigns CreativeDesign[]
+  imageGenerationJobs ImageGenerationJob[]
+  creativeBrandStyles CreativeBrandStyle[]
+  workspaceTemplates WorkspaceTemplate[]
+  videoProjects VideoProject[]
+  videoRenderJobs VideoRenderJob[]
+  videoGenerationJobs VideoGenerationJob[]
+  videoUsageEvents VideoUsageEvent[]
+  videoAssets    VideoAsset[]
+  assetStorageOperations AssetStorageOperation[]
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+
+  @@unique([organizationId, slug])
+  @@unique([organizationId, id])
+  @@index([organizationId])
+  @@map("workspaces")
+}
+
+model Project {
+  id              String    @id @default(uuid()) @db.Uuid
+  organizationId  String    @db.Uuid @map("organization_id")
+  workspaceId     String    @db.Uuid @map("workspace_id")
+  legacyId        String?   @map("legacy_id")
+  name            String
+  industry        String
+  brand           String
+  audience        String
+  language        String
+  contentTypes    String[]  @map("content_types")
+  frequency       String
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  workspace       Workspace @relation(fields: [organizationId, workspaceId], references: [organizationId, id], onDelete: Cascade)
+  contentDrafts   ContentDraft[]
+
+  @@unique([organizationId, workspaceId, id])
+  @@unique([organizationId, workspaceId, legacyId])
+  @@index([organizationId, workspaceId, createdAt])
+  @@map("projects")
+}
+
+model Brand {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid @map("organization_id")
+  workspaceId    String    @db.Uuid @map("workspace_id")
+  name           String
+  description    String    @default("")
+  audience       String    @default("")
+  voice          String    @default("")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  workspace      Workspace @relation(fields: [organizationId, workspaceId], references: [organizationId, id], onDelete: Cascade)
+  contentDrafts  ContentDraft[]
+  designDocuments DesignDocument[]
+  creativeDesigns CreativeDesign[]
+
+  @@unique([organizationId, workspaceId, id])
+  @@index([organizationId, workspaceId, createdAt])
+  @@map("brands")
+}
+
+model ContentDraft {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid @map("organization_id")
+  workspaceId    String    @db.Uuid @map("workspace_id")
+  projectId      String?   @db.Uuid @map("project_id")
+  brandId        String?   @db.Uuid @map("brand_id")
+  title          String
+  contentType    String    @map("content_type")
+  body           String
+  language       String
+  status         String    @default("DRAFT")
+  generationBrief String?  @map("generation_brief")
+  generationTone  String?  @map("generation_tone")
+  generationPlatform String? @map("generation_platform")
+  generationProviderId String? @map("generation_provider_id")
+  generationInputTokens Int? @map("generation_input_tokens")
+  generationOutputTokens Int? @map("generation_output_tokens")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  workspace      Workspace @relation(fields: [organizationId, workspaceId], references: [organizationId, id], onDelete: Cascade)
+  project        Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  brand          Brand?    @relation(fields: [brandId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, workspaceId, id])
+  @@index([organizationId, workspaceId, createdAt])
+  @@map("content_drafts")
+}
+
+model DesignDocument {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid @map("organization_id")
+  workspaceId    String    @db.Uuid @map("workspace_id")
+  title          String
+  format         String
+  theme          String    @default("editorial")
+  brandId        String?   @db.Uuid @map("brand_id")
+  sourceAssetIds String[]  @default([]) @map("source_asset_ids")
+  pages          Json
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  workspace      Workspace @relation(fields: [organizationId, workspaceId], references: [organizationId, id], onDelete: Cascade)
+  brand          Brand?    @relation(fields: [brandId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, workspaceId, id])
+  @@index([organizationId, workspaceId, updatedAt])
+  @@map("design_documents")
+}
+
+model CreativeDesign {
+  id                String    @id @default(uuid()) @db.Uuid
+  organizationId    String    @db.Uuid @map("organization_id")
+  workspaceId       String    @db.Uuid @map("workspace_id")
+  title             String
+  creativeType      String    @map("creative_type")
+  prompt            String    @db.Text
+  brief             Json
+  aspectRatio       String    @map("aspect_ratio")
+  width             Int
+  height            Int
+  brandId           String?   @db.Uuid @map("brand_id")
+  sourceAssetIds    String[]  @default([]) @map("source_asset_ids")
+  outputAssetIds    String[]  @default([]) @map("output_asset_ids")
+  designState       Json      @map("design_state")
+  generationProviderId String? @map("generation_provider_id")
+  createdByUserId   String    @map("created_by_user_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  workspace         Workspace @relation(fields: [organizationId, workspaceId], references: [organizationId, id], onDelete: Cascade)
+  brand             Brand?    @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  generationJobs    ImageGenerationJob[]
+
+  @@unique([organizationId, workspaceId, id])
+  @@index([organizationId, workspaceId, updatedAt])
+  @@map("creative_designs")
+}
+
+model ImageGenerationJob {
+  id                String    @id @default(uuid()) @db.Uuid
+  organizationId    String    @db.Uuid @map("organization_id")
+  workspaceId       String    @db.Uuid @map("workspace_id")
+  creativeDesignId  String    @db.Uuid @map("creative_design_id")
+  requestedByUserId String    @map("requested_by_user_id")
+  idempotencyKey    String    @map("idempotency_key")
+  providerId        String    @map("provider_id")
+  mode              String
+  prompt            String    @db.Text
+  sourceAssetId     String?   @db.Uuid @map("source_asset_id")
+  width             Int
+  height            Int
+  variationCount    Int       @default(1) @map("variation_count")
+  completedCount    Int       @default(0) @map("completed_count")
+  outputAssetIds    String[]  @default([]) @map("output_asset_ids")
+  status            String    @default("QUEUED")
+  progress          Int       @default(0)
+  attemptCount      Int       @default(0) @map("attempt_count")
+  maxAttempts       Int       @default(3) @map("max_attempts")
+  errorSummary      String?   @map("error_summary") @db.Text
+  workerLeaseToken  String?   @map("worker_lease_token")
+  workerLeaseExpiresAt DateTime? @map("worker_lease_expires_at")
+  nextAttemptAt     DateTime? @map("next_attempt_at")
+  startedAt         DateTime? @map("started_at")
+  finishedAt        DateTime? @map("finished_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  workspace         Workspace @relation(fields: [organizationId, workspaceId], references: [organizationId, id], onDelete: Cascade)
+  creativeDesign    CreativeDesign @relation(fields: [organizationId, workspaceId, creativeDesignId], references: [organizationId, workspaceId, id], onDelete: Cascade)
+
+  @@unique([organizationId, workspaceId, id])
+  @@unique([organizationId, workspaceId, idempotencyKey])
+  @@index([organizationId, workspaceId, creativeDesignId, createdAt])
+  @@index([status, nextAttemptAt, workerLeaseExpiresAt, createdAt])
+  @@map("image_generation_jobs")
+}
+
+model CreativeBrandStyle {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid @map("organization_id")
+  workspaceId    String    @db.Uuid @map("workspace_id")
+  name           String
+  settings       Json
+  createdByUserId String   @map("created_by_user_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  workspace      Workspace @relation(fields: [organizationId, workspaceId], references: [organizationId, id], onDelete: Cascade)
+
+  @@unique([organizationId, workspaceId, id])
+  @@unique([organizationId, workspaceId, name])
+  @@index([organizationId, workspaceId, updatedAt])
+  @@map("creative_brand_styles")
+}
+
+model WorkspaceTemplate {
+  id              String    @id @default(uuid()) @db.Uuid
+  organizationId  String    @db.Uuid @map("organization_id")
+  workspaceId     String    @db.Uuid @map("workspace_id")
+  name            String
+  kind            String
+  format          String
+  content         Json
+  assetIds        String[]  @default([]) @map("asset_ids")
+  createdByUserId String    @map("created_by_user_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  workspace       Workspace @relation(fields: [organizationId, workspaceId], references: [organizationId, id], onDelete: Cascade)
+
+  @@unique([organizationId, workspaceId, id])
+  @@unique([organizationId, workspaceId, name])
+  @@index([organizationId, workspaceId, kind, updatedAt])
+  @@map("workspace_templates")
+}
+
+model VideoProject {
+  id               String           @id @default(uuid()) @db.Uuid
+  organizationId   String           @db.Uuid @map("organization_id")
+  workspaceId      String           @db.Uuid @map("workspace_id")
+  creationMode     String           @default("text-to-video") @map("creation_mode")
+  title             String
+  brief             String           @db.Text
+  researchNotes     String           @default("") @db.Text @map("research_notes")
+  researchClaims    Json             @default("[]") @map("research_claims")
+  reelCollection    Json             @default("{\"sourceAssetId\":\"\",\"reels\":[]}") @map("reel_collection")
+  durationSeconds   Int              @map("duration_seconds")
+  purpose           String
+  videoType         String           @map("video_type")
+  visualStyle       String           @map("visual_style")
+  audience          String
+  industry          String
+  location          String
+  language          String
+  aspectRatio       String           @map("aspect_ratio")
+  exportResolution  String           @map("export_resolution")
+  script            String           @default("") @db.Text
+  scenes            Json
+  voiceoverSettings Json             @map("voiceover_settings")
+  presenterSettings Json             @map("presenter_settings")
+  subtitleSettings  Json             @map("subtitle_settings")
+  musicSettings     Json             @map("music_settings")
+  brandingSettings  Json             @map("branding_settings")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  workspace         Workspace        @relation(fields: [organizationId, workspaceId], references: [organizationId, id], onDelete: Cascade)
+  renderJobs        VideoRenderJob[]
+  generationJobs    VideoGenerationJob[]
+  assets            VideoAsset[]
+  versions          VideoProjectVersion[]
+
+  @@unique([organizationId, workspaceId, id])
+  @@index([organizationId, workspaceId, updatedAt])
+  @@map("video_projects")
+}
+
+model VideoProjectVersion {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid @map("organization_id")
+  workspaceId    String       @db.Uuid @map("workspace_id")
+  videoProjectId String       @db.Uuid @map("video_project_id")
+  versionNumber  Int          @map("version_number")
+  title          String
+  snapshot       Json
+  createdByUserId String      @map("created_by_user_id")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  videoProject   VideoProject @relation(fields: [organizationId, workspaceId, videoProjectId], references: [organizationId, workspaceId, id], onDelete: Cascade)
+
+  @@unique([organizationId, workspaceId, videoProjectId, versionNumber])
+  @@unique([organizationId, workspaceId, id])
+  @@index([organizationId, workspaceId, videoProjectId, createdAt])
+  @@map("video_project_versions")
+}
+
+model VideoAsset {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid @map("organization_id")
+  workspaceId    String       @db.Uuid @map("workspace_id")
+  videoProjectId String?      @db.Uuid @map("video_project_id")
+  category       String       @default("UPLOAD")
+  originalName   String       @map("original_name")
+  storageKey     String       @map("storage_key")
+  mimeType       String       @map("mime_type")
+  sizeBytes      BigInt       @map("size_bytes")
+  checksumSha256 String       @map("checksum_sha256")
+  description    String       @default("")
+  tags           String[]     @default([])
+  versionGroupId String?      @db.Uuid @map("version_group_id")
+  versionNumber  Int          @default(1) @map("version_number")
+  isCurrent      Boolean      @default(true) @map("is_current")
+  archivedAt     DateTime?    @map("archived_at")
+  createdByUserId String      @map("created_by_user_id")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  workspace      Workspace    @relation(fields: [organizationId, workspaceId], references: [organizationId, id], onDelete: Cascade)
+  videoProject   VideoProject? @relation(fields: [organizationId, workspaceId, videoProjectId], references: [organizationId, workspaceId, id], onDelete: Cascade)
+  usages         AssetUsage[]
+
+  @@unique([organizationId, workspaceId, id])
+  @@unique([storageKey])
+  @@index([organizationId, workspaceId, videoProjectId, createdAt])
+  @@index([organizationId, workspaceId, isCurrent, createdAt])
+  @@index([tags], type: Gin)
+  @@index([organizationId, workspaceId, versionGroupId, versionNumber])
+  @@map("video_assets")
+}
+
+model AssetUsage {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @db.Uuid @map("organization_id")
+  workspaceId    String     @db.Uuid @map("workspace_id")
+  assetId        String     @db.Uuid @map("asset_id")
+  studio         String
+  recordId       String     @db.Uuid @map("record_id")
+  createdByUserId String    @map("created_by_user_id")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  asset          VideoAsset @relation(fields: [organizationId, workspaceId, assetId], references: [organizationId, workspaceId, id], onDelete: Cascade)
+
+  @@unique([organizationId, workspaceId, assetId, studio, recordId])
+  @@index([organizationId, workspaceId, studio, recordId])
+  @@map("asset_usages")
+}
+
+model AssetStorageOperation {
+  id                  String                      @id @default(uuid()) @db.Uuid
+  organizationId      String                      @db.Uuid @map("organization_id")
+  workspaceId         String                      @db.Uuid @map("workspace_id")
+  operationType       AssetStorageOperationType   @map("operation_type")
+  status              AssetStorageOperationStatus @default(PENDING)
+  idempotencyKey      String                      @map("idempotency_key")
+  assetId             String?                     @db.Uuid @map("asset_id")
+  versionGroupId      String?                     @db.Uuid @map("version_group_id")
+  sourceStorageKey    String?                     @map("source_storage_key")
+  destinationStorageKey String?                   @map("destination_storage_key")
+  expectedSha256      String?                     @map("expected_sha256")
+  expectedBytes       BigInt?                     @map("expected_bytes")
+  metadata            Json?
+  leaseOwner          String?                     @map("lease_owner")
+  leaseExpiresAt      DateTime?                   @map("lease_expires_at")
+  attemptCount        Int                         @default(0) @map("attempt_count")
+  maxAttempts         Int                         @default(5) @map("max_attempts")
+  nextAttemptAt       DateTime?                   @map("next_attempt_at")
+  safeErrorCode       String?                     @map("safe_error_code")
+  safeErrorSummary    String?                     @map("safe_error_summary")
+  createdByUserId     String                      @map("created_by_user_id")
+  createdAt           DateTime                    @default(now()) @map("created_at")
+  updatedAt           DateTime                    @updatedAt @map("updated_at")
+  startedAt           DateTime?                   @map("started_at")
+  finishedAt          DateTime?                   @map("finished_at")
+  workspace           Workspace                   @relation(fields: [organizationId, workspaceId], references: [organizationId, id], onDelete: Cascade)
+
+  @@unique([organizationId, workspaceId, idempotencyKey])
+  @@index([organizationId, workspaceId, status, nextAttemptAt, createdAt])
+  @@index([organizationId, workspaceId, assetId, createdAt])
+  @@map("asset_storage_operations")
+}
+
+model VideoRenderJob {
+  id               String       @id @default(uuid()) @db.Uuid
+  organizationId   String       @db.Uuid @map("organization_id")
+  workspaceId      String       @db.Uuid @map("workspace_id")
+  videoProjectId   String       @db.Uuid @map("video_project_id")
+  requestedByUserId String      @map("requested_by_user_id")
+  idempotencyKey   String       @map("idempotency_key")
+  providerId       String?      @map("provider_id")
+  targetResolution String       @map("target_resolution")
+  reelId           String?      @db.Uuid @map("reel_id")
+  status           String       @default("WAITING_FOR_PROVIDER")
+  progress         Int          @default(0)
+  attemptCount     Int          @default(0) @map("attempt_count")
+  maxAttempts      Int          @default(3) @map("max_attempts")
+  errorMessage     String?      @map("error_message")
+  cancelRequestedAt DateTime?   @map("cancel_requested_at")
+  nextAttemptAt    DateTime?    @map("next_attempt_at")
+  workerLeaseExpiresAt DateTime? @map("worker_lease_expires_at")
+  outputAssetId    String?      @db.Uuid @map("output_asset_id")
+  startedAt        DateTime?    @map("started_at")
+  finishedAt       DateTime?    @map("finished_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+  workspace        Workspace    @relation(fields: [organizationId, workspaceId], references: [organizationId, id], onDelete: Cascade)
+  videoProject     VideoProject @relation(fields: [organizationId, workspaceId, videoProjectId], references: [organizationId, workspaceId, id], onDelete: Cascade)
+
+  @@unique([organizationId, workspaceId, id])
+  @@unique([organizationId, workspaceId, idempotencyKey])
+  @@index([status, createdAt])
+  @@index([organizationId, workspaceId, videoProjectId, createdAt])
+  @@map("video_render_jobs")
+}
+
+/** Asynchronous AI video generation jobs. Separate from conventional FFmpeg render jobs. */
+model VideoGenerationJob {
+  id                 String       @id @default(uuid()) @db.Uuid
+  organizationId     String       @db.Uuid @map("organization_id")
+  workspaceId        String       @db.Uuid @map("workspace_id")
+  videoProjectId     String       @db.Uuid @map("video_project_id")
+  requestedByUserId  String       @map("requested_by_user_id")
+  idempotencyKey     String       @map("idempotency_key")
+  providerId         String?      @map("provider_id")
+  providerJobId      String?      @map("provider_job_id")
+  mode               String
+  prompt             String       @db.Text
+  sourceAssetIds     String[]     @default([]) @map("source_asset_ids")
+  aspectRatio        String       @map("aspect_ratio")
+  exportResolution   String       @map("export_resolution")
+  durationSeconds    Int          @map("duration_seconds")
+  language           String       @default("Indian English")
+  status             String       @default("WAITING_FOR_PROVIDER")
+  progress           Int          @default(0)
+  attemptCount       Int          @default(0) @map("attempt_count")
+  maxAttempts        Int          @default(3) @map("max_attempts")
+  errorMessage       String?      @map("error_message") @db.Text
+  cancelRequestedAt  DateTime?    @map("cancel_requested_at")
+  nextAttemptAt      DateTime?    @map("next_attempt_at")
+  workerLeaseExpiresAt DateTime?  @map("worker_lease_expires_at")
+  outputAssetId      String?      @db.Uuid @map("output_asset_id")
+  usageEventId       String?      @db.Uuid @map("usage_event_id")
+  startedAt          DateTime?    @map("started_at")
+  finishedAt         DateTime?    @map("finished_at")
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+  workspace          Workspace    @relation(fields: [organizationId, workspaceId], references: [organizationId, id], onDelete: Cascade)
+  videoProject       VideoProject @relation(fields: [organizationId, workspaceId, videoProjectId], references: [organizationId, workspaceId, id], onDelete: Cascade)
+
+  @@unique([organizationId, workspaceId, id])
+  @@unique([organizationId, workspaceId, idempotencyKey])
+  @@index([status, nextAttemptAt, workerLeaseExpiresAt, createdAt])
+  @@index([organizationId, workspaceId, videoProjectId, createdAt])
+  @@map("video_generation_jobs")
+}
+
+/** Provider-neutral usage ledger for conventional renders and AI generation (no payment processing). */
+model VideoUsageEvent {
+  id               String    @id @default(uuid()) @db.Uuid
+  organizationId   String    @db.Uuid @map("organization_id")
+  workspaceId      String    @db.Uuid @map("workspace_id")
+  videoProjectId   String?   @db.Uuid @map("video_project_id")
+  jobId            String?   @db.Uuid @map("job_id")
+  jobKind          String    @map("job_kind")
+  eventType        String    @map("event_type")
+  units            Int
+  unitLabel        String    @map("unit_label")
+  status           String    @default("RESERVED")
+  note             String    @default("") @db.Text
+  createdByUserId  String    @map("created_by_user_id")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  settledAt        DateTime? @map("settled_at")
+  workspace        Workspace @relation(fields: [organizationId, workspaceId], references: [organizationId, id], onDelete: Cascade)
+
+  @@unique([organizationId, workspaceId, id])
+  @@index([organizationId, workspaceId, createdAt])
+  @@index([organizationId, workspaceId, jobKind, status, createdAt])
+  @@map("video_usage_events")
+}
+
+model Membership {
+  organizationId String         @db.Uuid @map("organization_id")
+  userId         String         @map("user_id")
+  role           MembershipRole @default(MEMBER)
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  @@id([organizationId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+model WorkspaceIndustry {
+  id                 String                @id @default(uuid()) @db.Uuid
+  organizationId     String                @db.Uuid @map("organization_id")
+  workspaceId        String                @db.Uuid @map("workspace_id")
+  selectionType      IndustrySelectionType @default(GENERAL_BUSINESS) @map("selection_type")
+  industryPackId     String?               @map("industry_pack_id")
+  customIndustryName String?               @map("custom_industry_name")
+  updatedByUserId    String?               @map("updated_by_user_id")
+  workspace          Workspace             @relation(fields: [organizationId, workspaceId], references: [organizationId, id], onDelete: Cascade)
+  updatedBy          User?                 @relation(fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  createdAt          DateTime              @default(now()) @map("created_at")
+  updatedAt          DateTime              @updatedAt @map("updated_at")
+
+  @@unique([organizationId, workspaceId])
+  @@index([industryPackId])
+  @@map("workspace_industries")
+}

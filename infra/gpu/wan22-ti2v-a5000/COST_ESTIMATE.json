@@ -1,0 +1,111 @@
+{
+  "generatedAt": "2026-11-25",
+  "auditRef": "GPU_SKU_COMPARISON.md",
+  "spendingPermission": false,
+  "spendingApprovalRequested": false,
+  "overallReadiness": "BLOCKED_missing_runpod_api_key_after_chat_authorized_8usd_pilot",
+  "chatAuthorizedPilot": {
+    "hardCapUsd": 8,
+    "skuId": "runpod-l40-48g",
+    "modelId": "Wan-AI/Wan2.2-TI2V-5B",
+    "status": "ABORTED_MISSING_RUNPOD_API_KEY",
+    "spendingExecutedUsd": 0,
+    "paidResourcesCreated": [],
+    "preserve": [
+      ".local-media/video-acceptance/l40-pilot-ABORT.json",
+      ".local-media/video-acceptance/l40-pilot-cost-forecast.json"
+    ],
+    "resume": "npm run gpu:l40-preflight && npm run gpu:l40-resume",
+    "note": "Chat approved ≤$8 Secure L40 T2V+I2V pilot. App auto-provision remains refused. AI modes stay blocked until genuine validated MP4s."
+  },
+  "recommendedSku": {
+    "provider": "runpod-secure-cloud",
+    "id": "runpod-l40-48g",
+    "label": "NVIDIA L40 48GB VRAM / 94GB RAM / 8 vCPU",
+    "hourlyUsdReference": 0.82,
+    "viableForOfficialOffload": true,
+    "why": "94 GB host RAM clears ≥48 GB practical floor; 48 GB VRAM clears ~24 GB peak; CUDA 12.1 compatible; fits $8 pilot"
+  },
+  "proposedPilotHardCapUsd": 8,
+  "proposedMaxBudgetUsd": 25,
+  "proposedMaxBudgetNote": "Proposals only — not permission. Do not approve until operator reviews GPU_SKU_COMPARISON.md.",
+  "blockedSku": {
+    "id": "runpod-rtx-a5000-24g",
+    "reason": "25 GB system RAM < ~29 GiB T5+DiT CPU residency"
+  },
+  "comparedSecureCloud": [
+    {
+      "sku": "A40",
+      "vramGb": 48,
+      "ramGb": 50,
+      "hourlyUsd": 0.59,
+      "hostRamVerdict": "marginal",
+      "pilot8hPlusVolume3dUsd": 5.28
+    },
+    {
+      "sku": "RTX A6000",
+      "vramGb": 48,
+      "ramGb": 50,
+      "hourlyUsd": 0.69,
+      "hostRamVerdict": "marginal",
+      "pilot8hPlusVolume3dUsd": 6.08
+    },
+    {
+      "sku": "L40",
+      "vramGb": 48,
+      "ramGb": 94,
+      "hourlyUsd": 0.82,
+      "hostRamVerdict": "pass",
+      "pilot8hPlusVolume3dUsd": 7.12,
+      "recommended": true
+    },
+    {
+      "sku": "RTX 4090",
+      "vramGb": 24,
+      "ramGb": 41,
+      "hourlyUsd": 0.89,
+      "hostRamVerdict": "fail_practical",
+      "pilot8hPlusVolume3dUsd": 7.68
+    }
+  ],
+  "vastAiGb200": {
+    "hourlyUsdReferenceRange": [8.13, 9.42],
+    "vramGbApprox": 185,
+    "ramGbApprox": 239,
+    "pilotFit": false,
+    "notes": "Burns entire $8 in ≤1 hour; ARM/CUDA mismatch vs our x86 Dockerfile; overkill for TI2V-5B; not recommended"
+  },
+  "pilotCostBreakdownUsdL40": {
+    "gpu8Hours": 6.56,
+    "networkVolume80GbThreeDays": 0.56,
+    "containerDiskApprox": 0.04,
+    "contingencyOneGpuHour": 0.82,
+    "recommendedHardCap": 8.0,
+    "cleanPathFloorApprox": "3.30-4.00"
+  },
+  "storageUsd": {
+    "containerDiskPerGbMonthRunning": 0.1,
+    "volumeDiskPerGbMonthRunning": 0.1,
+    "volumeDiskPerGbMonthStopped": 0.2,
+    "networkVolumeStandardPerGbMonthUnder1Tb": 0.07,
+    "recommendedNetworkVolumeGb": 80,
+    "networkVolume80GbPerMonth": 5.6,
+    "ingressEgressFeesUsd": 0
+  },
+  "model": {
+    "id": "Wan-AI/Wan2.2-TI2V-5B",
+    "hfRevision": "921dbaf3f1674a56f47e83fb80a34bac8a8f203e",
+    "license": "apache-2.0",
+    "listedWeightGibApprox": 31.8,
+    "officialInferenceFlags": "--task ti2v-5B --size 1280*704|704*1280 --offload_model True --convert_model_dtype --t5_cpu",
+    "minRecommendedHostRamGb": 48,
+    "peakVramGiBMeasured4090": 23.9
+  },
+  "dockerCiValidation": {
+    "localDocker": false,
+    "dockerfileCi": "Dockerfile.ci",
+    "githubWorkflow": ".github/workflows/wan22-worker-ci.yml",
+    "downloadsWeights": false,
+    "rentsGpu": false
+  }
+}
